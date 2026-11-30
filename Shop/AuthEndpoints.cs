@@ -25,18 +25,34 @@ public static class AuthEndpoints
     public static void MapAuth(this WebApplication app)
     {
         app.MapPost("/login", async ([FromForm] string login, [FromForm] string password, [FromForm] string? returnUrl,
-            ShopDb db, HttpContext http) =>
-        {
-            var user = await db.Users.FirstOrDefaultAsync(u => u.Login == login);
-            if (user is null || new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, password)
-                == PasswordVerificationResult.Failed)
-                return Results.Redirect("/login?error=true&returnUrl=" + Uri.EscapeDataString(returnUrl ?? ""));
-            var identity = new ClaimsIdentity(
-                [new Claim(ClaimTypes.Name, user.Login), new Claim(ClaimTypes.Role, user.Role)],
-                CookieAuthenticationDefaults.AuthenticationScheme);
-            await http.SignInAsync(new ClaimsPrincipal(identity));
-            return Results.LocalRedirect(IsLocal(returnUrl) ? returnUrl! : "/");
-        });
+                ShopDb db, HttpContext http) =>
+            {
+                var user = await db.Users.FirstOrDefaultAsync(u => u.Login == login);
+                if (user?.LockedUntil > DateTime.UtcNow)
+                    return Results.Redirect("/login?locked=true&returnUrl=" + Uri.EscapeDataString(returnUrl ?? ""));
+                if (user is null || new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, password)
+                    == PasswordVerificationResult.Failed)
+                {
+                    if (user is not null && ++user.FailedLogins >= 5)
+                    {
+                        user.LockedUntil = DateTime.UtcNow.AddMinutes(15);
+                        user.FailedLogins = 0;
+                    }
+
+                    await db.SaveChangesAsync();
+                    return Results.Redirect("/login?error=true&returnUrl=" + Uri.EscapeDataString(returnUrl ?? ""));
+                }
+
+                user.FailedLogins = 0;
+                user.LockedUntil = null;
+                await db.SaveChangesAsync();
+                var identity = new ClaimsIdentity(
+                    [new Claim(ClaimTypes.Name, user.Login), new Claim(ClaimTypes.Role, user.Role)],
+                    CookieAuthenticationDefaults.AuthenticationScheme);
+                await http.SignInAsync(new ClaimsPrincipal(identity));
+                return Results.LocalRedirect(IsLocal(returnUrl) ? returnUrl! : "/");
+            }).RequireRateLimiting("login")
+            ;
         app.MapPost("/logout", async (HttpContext http) =>
         {
             await http.SignOutAsync();

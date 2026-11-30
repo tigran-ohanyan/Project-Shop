@@ -44,4 +44,6 @@ public class User
     public string Login { get; set; } = "";
     public string PasswordHash { get; set; } = "";
     public string Role { get; set; } = "";
+    public int FailedLogins { get; set; }
+    public DateTime? LockedUntil { get; set; }
 }

@@ -6,14 +6,22 @@
 {
     <p class="text-danger">Неверный логин или пароль</p>
 }
+@if (Locked)
+{
+    <p class="text-danger">Слишком много неудачных попыток. Вход закрыт на 15 минут</p>
+}
+
 <form method="post" action="/login">
-<AntiforgeryToken />
-<input type="hidden" name="returnUrl" value="@ReturnUrl" />
-<input name="login" placeholder="Логин" />
-<input name="password" type="password" placeholder="Пароль" />
-<button type="submit">Войти</button>
+    <AntiforgeryToken/>
+    <input type="hidden" name="returnUrl" value="@ReturnUrl"/>
+    <input name="login" placeholder="Логин"/>
+    <input name="password" type="password" placeholder="Пароль"/>
+    <button type="submit">Войти</button>
 </form>
+
 @code {
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
     [SupplyParameterFromQuery] public bool Error { get; set; }
+    [SupplyParameterFromQuery] public bool Locked { get; set; }
+    
 }
