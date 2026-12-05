@@ -35,7 +35,8 @@ builder.Services.AddRazorComponents()
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
-    scope.ServiceProvider.GetRequiredService<ShopDb>().Database.EnsureCreated();
+    scope.ServiceProvider.GetRequiredService<ShopDb>().Database.Migrate();
+
 app.SeedAdmin();
 
 
