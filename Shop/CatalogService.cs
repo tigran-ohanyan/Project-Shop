@@ -8,6 +8,12 @@ public class CatalogService(ShopDb db)
     public List<Item> Items =>
         db.Products.Select(p => new Item(p.Name, p.Price)).ToList();
 
+    public List<Item> Search(string query) =>
+        db.Products
+            .Where(p => p.Name.ToLower().Contains(query.ToLower()))
+            .Select(p => new Item(p.Name, p.Price))
+            .ToList();
+
     public List<Item> Cart { get; } = new();
 
     public void Buy(Item item) => Cart.Add(item);

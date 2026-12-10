@@ -2,10 +2,17 @@
 @inject CatalogService Catalog
 <h1>Товары</h1>
 
+<input placeholder="Поиск" @bind="query" @bind:event="oninput" />
 <ul>
-@foreach (var item in Catalog.Items)
+    @foreach (var item in Catalog.Search(query))
+        
 {
     <li>@item.Name — @item.Price ₽ <button @onclick="() => Catalog.Buy(item)">Купить</button></li>
 }
 </ul>
 <p><a href="cart">В корзине: @Catalog.Cart.Count</a></p>
+
+
+@code {
+    string query = "";
+}

@@ -7,7 +7,8 @@ using Shop.Components;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<CatalogService>();
-builder.Services.AddDbContext<ShopDb>(o => o.UseSqlite("Data Source=shop.db"));
+builder.Services.AddDbContext<ShopDb>(o => o.UseSqlite("Data Source=shop.db").AddInterceptors(new SqliteUnicodeLower())
+);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o => o.LoginPath = "/login");
 builder.Services.AddAuthorization();
