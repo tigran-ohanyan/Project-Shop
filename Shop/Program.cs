@@ -17,8 +17,7 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.OnRejected = (ctx, _) =>
-    {
-        ctx.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        builder.Services.AddDbContext<ShopDb>(o => o.UseShopDb("Data Source=shop.db"));
         return new ValueTask(ctx.HttpContext.Response.WriteAsync("Слишком много попыток входа. Подождите минуту."));
     };
     o.AddPolicy("login", http => RateLimitPartition.GetFixedWindowLimiter(
