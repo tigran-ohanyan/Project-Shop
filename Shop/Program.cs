@@ -7,8 +7,7 @@ using Shop.Components;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<CatalogService>();
-builder.Services.AddDbContext<ShopDb>(o => o.UseSqlite("Data Source=shop.db").AddInterceptors(new SqliteUnicodeLower())
-);
+builder.Services.AddDbContext<ShopDb>(o => o.UseShopDb("Data Source=shop.db"));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o => o.LoginPath = "/login");
 builder.Services.AddAuthorization();
@@ -17,7 +16,8 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.OnRejected = (ctx, _) =>
-        builder.Services.AddDbContext<ShopDb>(o => o.UseShopDb("Data Source=shop.db"));
+    {
+        ctx.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
         return new ValueTask(ctx.HttpContext.Response.WriteAsync("Слишком много попыток входа. Подождите минуту."));
     };
     o.AddPolicy("login", http => RateLimitPartition.GetFixedWindowLimiter(
